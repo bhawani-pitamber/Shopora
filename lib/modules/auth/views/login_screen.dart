@@ -104,13 +104,14 @@ class _LoginScreenState extends State<LoginScreen> {
         child: LayoutBuilder(
           builder: (context, constraints) {
             final contentWidth = constraints.maxWidth.clamp(0.0, 480.0);
-            return Center(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                alignment: Alignment.center,
-                child: SizedBox(
-                  width: contentWidth,
-              child: Column(
+            return SingleChildScrollView(
+              keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+              child: ConstrainedBox(
+                constraints: BoxConstraints(minHeight: constraints.maxHeight),
+                child: Center(
+                  child: SizedBox(
+                    width: contentWidth,
+                    child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
               _Header(textTheme: textTheme),
@@ -295,7 +296,8 @@ class _LoginScreenState extends State<LoginScreen> {
                 ),
               ),
                 ],
-              ),
+                    ),
+                  ),
                 ),
               ),
             );
