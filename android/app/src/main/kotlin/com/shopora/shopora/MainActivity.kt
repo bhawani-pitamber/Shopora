@@ -1,4 +1,4 @@
-package com.example.shopora
+package com.shopora.shopora
 
 import io.flutter.embedding.android.FlutterActivity
 
