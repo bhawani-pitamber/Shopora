@@ -1,0 +1,9 @@
+# Run these commands in your Flutter project root (they add the packages and let
+# pub pick versions compatible with the firebase_core you already use):
+#
+#   flutter pub add cloud_functions image_picker intl
+#
+# Packages already used by your project (keep them):
+#   get, firebase_core, firebase_auth, firebase_database, google_fonts
+#
+# No chart package is needed: charts are drawn with built-in widgets.

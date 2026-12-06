@@ -1,0 +1,30 @@
+{
+  "project_info": {
+    "project_number": "330411158681",
+    "firebase_url": "https://shopora-e20d7-default-rtdb.firebaseio.com",
+    "project_id": "shopora-e20d7",
+    "storage_bucket": "shopora-e20d7.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:330411158681:android:5c27df97d669e765c9dc08",
+        "android_client_info": {
+          "package_name": "com.shopora.shopora"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCGQ0hNHB1VOcGJI0CV1DVj44jdUEoNVbU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

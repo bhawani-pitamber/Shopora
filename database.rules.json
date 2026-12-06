@@ -1,0 +1,210 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+
+    "users": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true)",
+        ".write": "auth != null && newData.exists() && (auth.uid === $uid || auth.token.admin === true)",
+        ".validate": "newData.hasChildren(['name', 'email', 'role'])",
+        "uid": { ".validate": "newData.val() === $uid" },
+        "name": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 80" },
+        "email": { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "phone": { ".validate": "newData.isString() && newData.val().length <= 20" },
+        "address": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "profileImage": { ".validate": "newData.isString() && newData.val().length <= 700000" },
+        "role": { ".validate": "(auth != null && auth.token.admin === true && (newData.val() === 'customer' || newData.val() === 'seller')) || (!data.exists() && newData.val() === 'customer') || (data.exists() && newData.val() === data.val())" },
+        "accountStatus": { ".validate": "(!data.exists() && newData.val() === 'active') || (data.exists() && newData.val() === data.val())" },
+        "createdAt": { ".validate": "!data.exists() || newData.val() === data.val()" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "admins": { ".read": false, ".write": false },
+
+    "sellerApplications": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true)",
+        ".write": "(auth != null && auth.uid === $uid && auth.token.email_verified === true && auth.token.admin !== true && auth.token.role !== 'seller' && root.child('users').child($uid).child('accountStatus').val() !== 'disabled' && (!data.exists() || data.child('status').val() === 'rejected') && newData.child('uid').val() === $uid && newData.child('email').val() === auth.token.email && newData.child('status').val() === 'pending' && !newData.child('reviewedBy').exists()) || (auth != null && auth.token.admin === true && data.exists() && data.child('status').val() === 'pending' && (newData.child('status').val() === 'approved' || newData.child('status').val() === 'rejected') && newData.child('uid').val() === data.child('uid').val() && newData.child('fullName').val() === data.child('fullName').val() && newData.child('email').val() === data.child('email').val() && newData.child('storeName').val() === data.child('storeName').val() && newData.child('description').val() === data.child('description').val() && newData.child('phone').val() === data.child('phone').val() && newData.child('address').val() === data.child('address').val() && newData.child('logoUrl').val() === data.child('logoUrl').val() && newData.child('createdAt').val() === data.child('createdAt').val() && newData.child('reviewedBy').val() === auth.uid && newData.child('updatedAt').isNumber())",
+        ".validate": "newData.hasChildren(['uid', 'fullName', 'email', 'storeName', 'description', 'phone', 'address', 'logoUrl', 'status', 'rejectionReason', 'createdAt', 'updatedAt'])",
+        "uid": { ".validate": "newData.isString() && newData.val() === $uid" },
+        "fullName": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80" },
+        "email": { ".validate": "newData.isString() && newData.val().length <= 120" },
+        "storeName": { ".validate": "newData.isString() && newData.val().length >= 3 && newData.val().length <= 60" },
+        "description": { ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 500" },
+        "phone": { ".validate": "newData.isString() && newData.val().length >= 7 && newData.val().length <= 20" },
+        "address": { ".validate": "newData.isString() && newData.val().length >= 8 && newData.val().length <= 300" },
+        "logoUrl": { ".validate": "newData.isString() && newData.val().length <= 700000" },
+        "status": { ".validate": "newData.val() === 'pending' || newData.val() === 'approved' || newData.val() === 'rejected'" },
+        "rejectionReason": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "reviewedBy": { ".validate": "newData.isString()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "sellers": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$uid": {
+        ".read": "auth != null && (auth.uid === $uid || auth.token.admin === true)",
+        ".write": "auth != null && (auth.token.admin === true || (auth.uid === $uid && root.child('users').child($uid).child('role').val() === 'seller' && data.child('status').val() === 'approved'))",
+        "logoUrl": { ".validate": "newData.isString() && newData.val().length <= 700000" },
+        "$other": { ".validate": true }
+      }
+    },
+
+    "products": {
+      ".indexOn": ["status", "sellerId"],
+      ".read": "auth != null && (auth.token.admin === true || (query.orderByChild === 'status' && query.equalTo === 'approved') || (query.orderByChild === 'sellerId' && query.equalTo === auth.uid))",
+      "$pid": {
+        ".read": "auth != null && (auth.token.admin === true || data.child('status').val() === 'approved' || data.child('sellerId').val() === auth.uid)",
+        ".write": "auth != null && (auth.token.admin === true || (root.child('users').child(auth.uid).child('role').val() === 'seller' && root.child('sellers').child(auth.uid).child('status').val() === 'approved' && ((!data.exists() && newData.exists() && newData.child('sellerId').val() === auth.uid && newData.child('status').val() === 'pending') || (data.exists() && data.child('sellerId').val() === auth.uid && (!newData.exists() || (newData.child('sellerId').val() === auth.uid && (newData.child('status').val() === 'pending' || newData.child('status').val() === data.child('status').val())))))))",
+        ".validate": "newData.hasChildren(['name', 'description', 'price', 'category', 'stock', 'imageUrl', 'sellerId', 'storeName', 'status', 'isActive', 'ratingSum', 'ratingCount', 'createdAt', 'updatedAt'])",
+        "name": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 120" },
+        "description": { ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 2000" },
+        "price": { ".validate": "newData.isNumber() && newData.val() > 0" },
+        "category": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40" },
+        "stock": { ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0" },
+        "imageUrl": { ".validate": "newData.isString() && newData.val().length > 100 && newData.val().length <= 700000" },
+        "sellerId": { ".validate": "newData.isString()" },
+        "storeName": { ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 60" },
+        "status": { ".validate": "newData.val() === 'pending' || newData.val() === 'approved' || newData.val() === 'rejected'" },
+        "isActive": { ".validate": "newData.isBoolean()" },
+        "rejectionReason": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "ratingSum": { ".validate": "newData.isNumber() && newData.val() >= 0 && (auth.token.admin === true || (!data.exists() && newData.val() === 0) || newData.val() === data.val())" },
+        "ratingCount": { ".validate": "newData.isNumber() && newData.val() >= 0 && (auth.token.admin === true || (!data.exists() && newData.val() === 0) || newData.val() === data.val())" },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "carts": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid && auth.token.email_verified === true",
+        "$pid": {
+          ".validate": "newData.hasChild('quantity')",
+          "quantity": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() <= 99 && newData.val() % 1 === 0" },
+          "$other": { ".validate": false }
+        }
+      }
+    },
+
+    "wishlists": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        ".write": "auth != null && auth.uid === $uid",
+        "$pid": { ".validate": "newData.val() === true" }
+      }
+    },
+
+    "orders": {
+      ".indexOn": ["customerId", "status"],
+      ".read": "auth != null && (auth.token.admin === true || (query.orderByChild === 'customerId' && query.equalTo === auth.uid))",
+      "$oid": {
+        ".read": "auth != null && (auth.token.admin === true || data.child('customerId').val() === auth.uid)",
+        ".write": "auth != null && auth.token.email_verified === true && !data.exists() && newData.child('customerId').val() === auth.uid && newData.child('status').val() === 'pending' && newData.child('quoteOnly').val() === true && newData.child('paymentMethod').val() === 'COD'",
+        ".validate": "newData.hasChildren(['customerId', 'customerName', 'phone', 'deliveryAddress', 'notes', 'items', 'sellers', 'subtotal', 'deliveryFee', 'total', 'paymentMethod', 'status', 'quoteOnly', 'received', 'createdAt', 'updatedAt'])",
+        "customerId": { ".validate": "newData.val() === auth.uid" },
+        "customerName": { ".validate": "newData.isString() && newData.val().length >= 2 && newData.val().length <= 80" },
+        "phone": { ".validate": "newData.isString() && newData.val().length >= 7 && newData.val().length <= 20" },
+        "deliveryAddress": { ".validate": "newData.isString() && newData.val().length >= 10 && newData.val().length <= 300" },
+        "notes": { ".validate": "newData.isString() && newData.val().length <= 300" },
+        "items": {
+          ".validate": "newData.hasChildren()",
+          "$pid": {
+            ".validate": "newData.child('sellerId').val() === root.child('products').child($pid).child('sellerId').val() && newData.child('sellerId').val() !== auth.uid && newData.child('name').val() === root.child('products').child($pid).child('name').val() && newData.child('imageUrl').val() === root.child('products').child($pid).child('imageUrl').val() && newData.child('price').val() === root.child('products').child($pid).child('price').val() && newData.child('quantity').isNumber() && newData.child('quantity').val() >= 1 && newData.child('quantity').val() <= root.child('products').child($pid).child('stock').val() && root.child('products').child($pid).child('status').val() === 'approved' && root.child('products').child($pid).child('isActive').val() !== false",
+            "sellerId": { ".validate": "newData.isString()" },
+            "name": { ".validate": "newData.isString()" },
+            "imageUrl": { ".validate": "newData.isString() && newData.val().length <= 700000" },
+            "price": { ".validate": "newData.isNumber() && newData.val() > 0" },
+            "quantity": { ".validate": "newData.isNumber() && newData.val() >= 1 && newData.val() % 1 === 0" },
+            "$other": { ".validate": false }
+          }
+        },
+        "sellers": {
+          ".validate": "newData.hasChildren()",
+          "$sid": {
+            ".validate": "newData.child('storeName').isString() && (newData.child('status').val() === 'pending' || newData.child('status').val() === 'confirmed' || newData.child('status').val() === 'processing' || newData.child('status').val() === 'shipped' || newData.child('status').val() === 'delivered' || newData.child('status').val() === 'cancelled') && newData.child('subtotal').isNumber()",
+            "status": {
+              ".write": "auth != null && auth.uid === $sid && root.child('users').child($sid).child('role').val() === 'seller' && root.child('sellers').child($sid).child('status').val() === 'approved' && ((data.val() === 'pending' && (newData.val() === 'confirmed' || newData.val() === 'cancelled')) || (data.val() === 'confirmed' && (newData.val() === 'processing' || newData.val() === 'cancelled')) || (data.val() === 'processing' && (newData.val() === 'shipped' || newData.val() === 'cancelled')) || (data.val() === 'shipped' && newData.val() === 'delivered'))",
+              ".validate": "newData.val() === 'pending' || newData.val() === 'confirmed' || newData.val() === 'processing' || newData.val() === 'shipped' || newData.val() === 'delivered' || newData.val() === 'cancelled'"
+            }
+          }
+        },
+        "subtotal": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "deliveryFee": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "total": { ".validate": "newData.isNumber() && newData.val() >= 0" },
+        "paymentMethod": { ".validate": "newData.val() === 'COD'" },
+        "status": {
+          ".validate": "newData.val() === 'pending' || newData.val() === 'confirmed' || newData.val() === 'processing' || newData.val() === 'shipped' || newData.val() === 'delivered' || newData.val() === 'cancelled'"
+        },
+        "quoteOnly": { ".validate": "newData.val() === true" },
+        "received": {
+          ".write": "auth != null && auth.uid === root.child('orders').child($oid).child('customerId').val() && data.val() === false && newData.val() === true",
+          ".validate": "newData.isBoolean()"
+        },
+        "receivedAt": {
+          ".write": "auth != null && auth.uid === root.child('orders').child($oid).child('customerId').val() && root.child('orders').child($oid).child('received').val() === false && newData.isNumber()",
+          ".validate": "newData.isNumber()"
+        },
+        "createdAt": { ".validate": "newData.isNumber()" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "$other": { ".validate": false }
+      }
+    },
+
+    "sellerOrders": {
+      ".read": "auth != null && auth.token.admin === true",
+      "$sid": {
+        ".read": "auth != null && (auth.token.admin === true || (auth.uid === $sid && root.child('users').child($sid).child('role').val() === 'seller'))",
+        "$oid": {
+          ".write": "auth != null && auth.token.email_verified === true && auth.uid === newData.child('customerId').val() && !data.exists() && root.child('orders').child($oid).child('customerId').val() === auth.uid && root.child('orders').child($oid).child('sellers').child($sid).exists() && newData.child('status').val() === 'pending'",
+          ".validate": "newData.hasChildren(['customerId', 'customerName', 'phone', 'deliveryAddress', 'notes', 'items', 'total', 'status', 'quoteOnly', 'createdAt', 'updatedAt'])",
+          "customerId": { ".validate": "newData.val() === auth.uid" },
+          "items": {
+            ".validate": "newData.hasChildren()",
+            "$pid": {
+              ".validate": "newData.child('sellerId').val() === $sid && newData.child('sellerId').val() === root.child('orders').child($oid).child('items').child($pid).child('sellerId').val() && newData.child('price').val() === root.child('orders').child($oid).child('items').child($pid).child('price').val() && newData.child('quantity').val() === root.child('orders').child($oid).child('items').child($pid).child('quantity').val()",
+              "$other": { ".validate": true }
+            }
+          },
+          "status": {
+            ".validate": "newData.val() === 'pending' || newData.val() === 'confirmed' || newData.val() === 'processing' || newData.val() === 'shipped' || newData.val() === 'delivered' || newData.val() === 'cancelled'",
+            ".write": "auth != null && auth.uid === $sid && root.child('users').child($sid).child('role').val() === 'seller' && root.child('sellers').child($sid).child('status').val() === 'approved' && ((data.val() === 'pending' && (newData.val() === 'confirmed' || newData.val() === 'cancelled')) || (data.val() === 'confirmed' && (newData.val() === 'processing' || newData.val() === 'cancelled')) || (data.val() === 'processing' && (newData.val() === 'shipped' || newData.val() === 'cancelled')) || (data.val() === 'shipped' && newData.val() === 'delivered'))"
+          },
+          "quoteOnly": { ".validate": "newData.val() === true" },
+          "$other": { ".validate": true }
+        }
+      }
+    },
+
+    "orderRequests": { ".read": false, ".write": false },
+
+    "reviews": {
+      "$pid": { ".read": "auth != null" }
+    },
+
+    "notifications": {
+      "$uid": {
+        ".read": "auth != null && auth.uid === $uid",
+        "$nid": {
+          ".write": "auth != null && auth.uid === $uid && data.exists() && newData.exists()",
+          "isRead": { ".validate": "newData.isBoolean()" },
+          "title": { ".validate": "newData.val() === data.val()" },
+          "message": { ".validate": "newData.val() === data.val()" },
+          "type": { ".validate": "newData.val() === data.val()" },
+          "orderId": { ".validate": "newData.val() === data.val()" },
+          "createdAt": { ".validate": "newData.val() === data.val()" },
+          "$other": { ".validate": false }
+        }
+      }
+    }
+  }
+}
